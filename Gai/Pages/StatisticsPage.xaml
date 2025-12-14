@@ -1,0 +1,104 @@
+﻿<Page x:Class="Gai.Pages.StatisticsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:Gai.Pages"
+      mc:Ignorable="d" 
+      d:DesignHeight="450" d:DesignWidth="800"
+      Title="Статистика">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Панель навигации -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Background="#2196F3" Height="50">
+            <Button Content="Главная" Margin="10,0,0,0" Padding="20,10" 
+                Background="Transparent" Foreground="White" 
+                BorderThickness="0" FontSize="14" Click="GoToMainPage_Click"/>
+            <Button Content="Штрафы" Margin="10,0,0,0" Padding="20,10" 
+                Background="Transparent" Foreground="White" 
+                BorderThickness="0" FontSize="14" Click="GoToFinesPage_Click"/>
+            <Button Content="Водители" Margin="10,0,0,0" Padding="20,10" 
+                Background="Transparent" Foreground="White" 
+                BorderThickness="0" FontSize="14" Click="GoToDriversPage_Click"/>
+            <Button Content="Транспортные средства" Margin="10,0,0,0" Padding="20,10" 
+                Background="Transparent" Foreground="White" 
+                BorderThickness="0" FontSize="14" Click="GoToVehiclesPage_Click"/>
+            <Button Content="Статистика" Margin="10,0,0,0" Padding="20,10" 
+                Background="#1976D2" Foreground="White" 
+                BorderThickness="0" FontSize="14" FontWeight="Bold"/>
+        </StackPanel>
+
+        <!-- Заголовок -->
+        <TextBlock Grid.Row="1" Text="Статистика по штрафам" 
+                FontSize="24" FontWeight="Bold" 
+                HorizontalAlignment="Center" Margin="0,20,0,20"/>
+
+        <!-- Статистика -->
+        <Grid Grid.Row="2" Margin="20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая колонка -->
+            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                <Border Background="#e3f2fd" CornerRadius="5" Padding="15" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Общая статистика" FontWeight="Bold" FontSize="16" 
+                                Margin="0,0,0,10"/>
+                        <TextBlock Name="TotalStatistics" FontSize="14"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#f3e5f5" CornerRadius="5" Padding="15" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="По статусам" FontWeight="Bold" FontSize="16" 
+                                Margin="0,0,0,10"/>
+                        <TextBlock Name="StatusStatistics" FontSize="14"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Правая колонка -->
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <Border Background="#e8f5e8" CornerRadius="5" Padding="15" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Топ водителей по штрафам" FontWeight="Bold" FontSize="16" 
+                                Margin="0,0,0,10"/>
+                        <ListView Name="TopDriversList" Height="150">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Водитель" DisplayMemberBinding="{Binding Фио}" Width="200"/>
+                                    <GridViewColumn Header="Количество штрафов" DisplayMemberBinding="{Binding Count}" Width="120"/>
+                                    <GridViewColumn Header="Общая сумма" DisplayMemberBinding="{Binding TotalAmount, StringFormat={}{0:C}}" Width="120"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#fff3e0" CornerRadius="5" Padding="15">
+                    <StackPanel>
+                        <TextBlock Text="Топ статей КоАП" FontWeight="Bold" FontSize="16" 
+                                Margin="0,0,0,10"/>
+                        <ListView Name="TopArticlesList" Height="150">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Статья" DisplayMemberBinding="{Binding НомерСтатьи}" Width="100"/>
+                                    <GridViewColumn Header="Количество нарушений" DisplayMemberBinding="{Binding Count}" Width="140"/>
+                                    <GridViewColumn Header="Сумма" DisplayMemberBinding="{Binding TotalAmount, StringFormat={}{0:C}}" Width="120"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

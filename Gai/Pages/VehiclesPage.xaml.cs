@@ -1,0 +1,92 @@
+﻿using Gai.Models;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Gai.Pages
+{
+    public partial class VehiclesPage : Page
+    {
+        private ShtrafContext _context;
+
+        public VehiclesPage()
+        {
+            InitializeComponent();
+            Loaded += VehiclesPage_Loaded;
+        }
+
+        // Методы навигации
+        private void GoToMainPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new Glavn());
+        }
+
+        private void GoToFinesPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new FinesPage());
+        }
+
+        private void GoToDriversPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new DriversPage());
+        }
+
+        private void GoToStatisticsPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new StatisticsPage());
+        }
+
+        private void VehiclesPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _context = new ShtrafContext();
+                LoadVehicles();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void LoadVehicles()
+        {
+            if (_context == null) return;
+
+            var vehicles = _context.Vehicles
+                .Include(v => v.IdВладельцаNavigation)
+                .Include(v => v.Fines)
+                .ToList();
+
+            VehiclesDataGrid.ItemsSource = vehicles;
+        }
+
+        private void SearchVehicleTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (VehiclesDataGrid.ItemsSource == null) return;
+
+            var collectionView = System.Windows.Data.CollectionViewSource.GetDefaultView(VehiclesDataGrid.ItemsSource);
+            if (collectionView != null)
+            {
+                collectionView.Filter = item =>
+                {
+                    if (item is not Vehicle vehicle) return false;
+
+                    var searchText = SearchVehicleTextBox?.Text?.ToLower() ?? "";
+                    if (string.IsNullOrEmpty(searchText)) return true;
+
+                    var matchesNumber = vehicle.ГосударственныйНомер?.ToLower().Contains(searchText) ?? false;
+                    var matchesVin = vehicle.Vin?.ToLower().Contains(searchText) ?? false;
+                    var matchesOwner = vehicle.IdВладельцаNavigation?.Фио?.ToLower().Contains(searchText) ?? false;
+
+                    return matchesNumber || matchesVin || matchesOwner;
+                };
+
+                collectionView.Refresh();
+            }
+        }
+    }
+}
