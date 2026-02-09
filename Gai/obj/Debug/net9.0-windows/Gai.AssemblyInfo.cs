@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Gai")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f2cac2c8a15679f1c6b74d1b094add2475d4791b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Gai")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Gai")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -4,17 +4,17 @@
 winexe
 C#
 .cs
-C:\Users\Жека\Desktop\Gai\Gai\obj\Debug\net9.0-windows\
+C:\Users\Жека\Desktop\hsgh\Usat\Gai\obj\Debug\net9.0-windows\
 Gai
 none
 false
 TRACE;DEBUG;NET;NET9_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NET9_0_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER;WINDOWS7_0_OR_GREATER
-C:\Users\Жека\Desktop\Gai\Gai\App.xaml
-81427505398
+C:\Users\Жека\Desktop\hsgh\Usat\Gai\App.xaml
+101004651699
 
-27591079942
+361400732692
 229862199600
-MainWindow.xaml;Pages\AddDriverPage.xaml;Pages\DriversPage.xaml;Pages\FinesPage.xaml;Pages\Glavn.xaml;Pages\Login.xaml;Pages\StatisticsPage.xaml;Pages\VehiclesPage.xaml;
+MainWindow.xaml;Pages\AddDriverPage.xaml;Pages\AddVehiclePage.xaml;Pages\DriversPage.xaml;Pages\FinesPage.xaml;Pages\Glavn.xaml;Pages\IssueFinePage.xaml;Pages\Login.xaml;Pages\PaymentPage.xaml;Pages\VehiclesPage.xaml;
 
 False
 

@@ -5,6 +5,9 @@
     <Compile Update="Pages\AddDriverPage.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Pages\AddVehiclePage.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Pages\DriversPage.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
@@ -14,10 +17,13 @@
     <Compile Update="Pages\Glavn.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Pages\IssueFinePage.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Pages\Login.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="Pages\StatisticsPage.xaml.cs">
+    <Compile Update="Pages\PaymentPage.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
     <Compile Update="Pages\VehiclesPage.xaml.cs">

@@ -1,14 +1,5 @@
-﻿using System.Net.NetworkInformation;
-using System.Text;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using Gai.Pages;
 
 namespace Gai
@@ -23,10 +14,11 @@ namespace Gai
             InitializeComponent();
             MainFrame.Navigate(new Login());
         }
+
         public void NavigateToGlavn()
         {
-            // Обновляем заголовок окна
-            if (AppState.IsOfficerMode)
+            // Обновляем заголовок окна используя UserManager
+            if (UserManager.IsPoliceOfficer)
             {
                 Title = "Система учета штрафов ГИБДД (Администратор)";
             }
@@ -36,6 +28,19 @@ namespace Gai
             }
 
             MainFrame.Navigate(new Glavn());
+        }
+
+        // Можно добавить метод для обновления заголовка при переходе между страницами
+        public void UpdateTitle()
+        {
+            if (UserManager.IsPoliceOfficer)
+            {
+                Title = "Система учета штрафов ГИБДД (Администратор)";
+            }
+            else
+            {
+                Title = "Система учета штрафов ГИБДД (Просмотр)";
+            }
         }
     }
 }

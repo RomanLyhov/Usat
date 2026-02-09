@@ -13,20 +13,12 @@ namespace Gai.Pages
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is ICollection<Fine> fines)
+            if (value is ICollection<Fine> fines && fines.Any())
             {
-                decimal totalSum = 0;
-                foreach (var fine in fines)
-                {
-                    // Используем безопасное получение суммы штрафа
-                    if (fine?.IdСтатьиNavigation?.МинимальнаяСуммаШтрафа != null)
-                    {
-                        totalSum += fine.IdСтатьиNavigation.МинимальнаяСуммаШтрафа;
-                    }
-                }
-                return $"{totalSum:C}"; // Форматируем как денежную сумму
+                // Суммируем СуммаШтрафа, а не минимальные суммы
+                return fines.Sum(f => f.СуммаШтрафа).ToString("N2") + " руб.";
             }
-            return "0 ₽";
+            return "0,00 руб.";
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -35,3 +27,4 @@ namespace Gai.Pages
         }
     }
 }
+

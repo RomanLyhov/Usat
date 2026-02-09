@@ -1,23 +1,35 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Gai
 {
-    public class AppState
+    public static class UserManager
     {
-        public static bool IsOfficerMode { get; set; } = false;
-        public static string CurrentUserName { get; set; } = "Гость";
+        public static bool IsPoliceOfficer { get; private set; }
+        public static string CurrentUserRole { get; private set; }
 
-        public static string UserRole
+        static UserManager()
         {
-            get
-            {
-                return IsOfficerMode ? "Сотрудник ГИБДД" : "Пользователь";
-            }
+            // По умолчанию - обычный пользователь
+            IsPoliceOfficer = false;
+            CurrentUserRole = "User";
         }
-        public static bool CanEdit => IsOfficerMode;
+
+        public static void LoginAsPoliceOfficer()
+        {
+            IsPoliceOfficer = true;
+            CurrentUserRole = "PoliceOfficer";
+        }
+
+        public static void LoginAsUser()
+        {
+            IsPoliceOfficer = false;
+            CurrentUserRole = "User";
+        }
+
+        public static void Logout()
+        {
+            IsPoliceOfficer = false;
+            CurrentUserRole = "User";
+        }
     }
 }

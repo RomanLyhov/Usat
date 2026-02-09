@@ -20,6 +20,7 @@ public partial class Fine
     public DateOnly ДатаНарушения { get; set; }
 
     public string? СтатусОплаты { get; set; }
+    public decimal СуммаШтрафа { get; set; }
 
     public virtual Driver IdВодителяNavigation { get; set; } = null!;
 
@@ -30,4 +31,8 @@ public partial class Fine
     public virtual Vehicle IdТранспортногоСредстваNavigation { get; set; } = null!;
 
     public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public override string ToString()
+    {
+        return $"Штраф {Id}: УИН={Уин}, Сумма={СуммаШтрафа:N2}, Статья={IdСтатьи}";
+    }
 }

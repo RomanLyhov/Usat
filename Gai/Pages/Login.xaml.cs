@@ -1,27 +1,15 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace Gai.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для Login.xaml
-    /// </summary>
     public partial class Login : Page
     {
         private const string OFFICER_PASSWORD = "123456";
+
         public Login()
         {
             InitializeComponent();
@@ -50,8 +38,8 @@ namespace Gai.Pages
 
             if (OfficerPasswordBox.Password == OFFICER_PASSWORD)
             {
-                // Сохраняем режим офицера
-                AppState.IsOfficerMode = true;
+                // Сохраняем режим офицера через UserManager
+                UserManager.LoginAsPoliceOfficer();
 
                 // Переходим на главную страницу через MainWindow
                 if (Window.GetWindow(this) is MainWindow mainWindow)
@@ -75,7 +63,7 @@ namespace Gai.Pages
         private void UserLoginButton_Click(object sender, RoutedEventArgs e)
         {
             // Режим пользователя
-            AppState.IsOfficerMode = false;
+            UserManager.LoginAsUser();
 
             // Переходим на главную страницу через MainWindow
             if (Window.GetWindow(this) is MainWindow mainWindow)

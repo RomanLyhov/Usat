@@ -1,31 +1,15 @@
 ﻿using Gai.Models;
-using Gai.Service;
-using Gai.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace Gai.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для DriversPage.xaml
-    /// </summary>
     public partial class DriversPage : Page
     {
-        private DataService _dataService;
-        private ObservableCollection<DriverViewModel> _drivers;
+        private ShtrafContext _context;
 
         public DriversPage()
         {
@@ -33,7 +17,94 @@ namespace Gai.Pages
             Loaded += DriversPage_Loaded;
         }
 
-        // Методы навигации
+        private void DriversPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _context = new ShtrafContext();
+                LoadDrivers();
+                UpdateButtonsVisibility();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
+                                MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void UpdateButtonsVisibility()
+        {
+            bool isPoliceOfficer = UserManager.IsPoliceOfficer;
+            if (IssueFineButton != null)
+                IssueFineButton.Visibility = isPoliceOfficer ? Visibility.Visible : Visibility.Collapsed;
+            if (AddDriverButton != null)
+                AddDriverButton.Visibility = isPoliceOfficer ? Visibility.Visible : Visibility.Collapsed;
+            if (EditDriverButton != null)
+                EditDriverButton.Visibility = isPoliceOfficer ? Visibility.Visible : Visibility.Collapsed;
+            if (DeleteDriverButton != null)
+                DeleteDriverButton.Visibility = isPoliceOfficer ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void LoadDrivers()
+        {
+            if (_context == null) return;
+
+            // ⭐ ИСПРАВЛЕНО: Правильно подгружаем связанные данные
+            var drivers = _context.Drivers
+                .Include(d => d.Vehicles)
+                .Include(d => d.Fines)  // Важно: загружаем штрафы
+                .ThenInclude(f => f.IdСтатьиNavigation)  // Загружаем статьи для штрафов
+                .OrderBy(d => d.Фио)
+                .ToList();
+
+            DriversDataGrid.ItemsSource = drivers;
+        }
+
+        private void SearchDriverTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (DriversDataGrid.ItemsSource == null) return;
+
+            var collectionView = System.Windows.Data.CollectionViewSource.GetDefaultView(DriversDataGrid.ItemsSource);
+            if (collectionView != null)
+            {
+                collectionView.Filter = item =>
+                {
+                    if (item is not Driver driver) return false;
+                    var searchText = SearchDriverTextBox?.Text?.ToLower() ?? "";
+                    if (string.IsNullOrEmpty(searchText)) return true;
+
+                    var matchesName = driver.Фио?.ToLower().Contains(searchText) ?? false;
+                    var matchesLicense = driver.НомерВодительскогоУдостоверения?.ToLower().Contains(searchText) ?? false;
+                    var matchesPhone = driver.Телефон?.ToLower().Contains(searchText) ?? false;
+                    var matchesAddress = driver.Адрес?.ToLower().Contains(searchText) ?? false;
+
+                    return matchesName || matchesLicense || matchesPhone || matchesAddress;
+                };
+                collectionView.Refresh();
+            }
+        }
+
+        // Конвертер для правильного подсчета суммы штрафов
+        public class FinesSumConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                if (value is System.Collections.Generic.ICollection<Fine> fines && fines.Any())
+                {
+                    // ⭐ ИСПРАВЛЕНО: Суммируем СуммаШтрафа, а не минимальную сумму
+                    var total = fines.Sum(f => f.СуммаШтрафа);
+                    return $"{total:N2} руб.";
+                }
+                return "0,00 руб.";
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                throw new NotImplementedException();
+            }
+        }
+
+        // Навигационные методы
         private void GoToMainPage_Click(object sender, RoutedEventArgs e)
         {
             NavigationService?.Navigate(new Glavn());
@@ -49,164 +120,115 @@ namespace Gai.Pages
             NavigationService?.Navigate(new VehiclesPage());
         }
 
-        private void GoToStatisticsPage_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new StatisticsPage());
-        }
+       
 
-        private async void DriversPage_Loaded(object sender, RoutedEventArgs e)
+        private void GoToIssueFinePage_Click(object sender, RoutedEventArgs e)
         {
-            try
+            if (!UserManager.IsPoliceOfficer)
             {
-                _dataService = new DataService();
-                await LoadDriversAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private async Task LoadDriversAsync()
-        {
-            var drivers = await _dataService.GetDriversAsync();
-            _drivers = new ObservableCollection<DriverViewModel>(
-                drivers.Select(d => new DriverViewModel(d)));
-
-            DriversDataGrid.ItemsSource = _drivers;
-        }
-
-        private async void SearchDriverTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(SearchDriverTextBox.Text))
-            {
-                await LoadDriversAsync();
+                MessageBox.Show("Доступ запрещен. Только сотрудники ГИБДД могут выписывать штрафы.",
+                    "Ошибка доступа", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-
-            try
-            {
-                var searchText = SearchDriverTextBox.Text;
-                var drivers = await _dataService.SearchDriversAsync(searchText);
-                _drivers = new ObservableCollection<DriverViewModel>(
-                    drivers.Select(d => new DriverViewModel(d)));
-
-                DriversDataGrid.ItemsSource = _drivers;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Ошибка при поиске: {ex.Message}", "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            NavigationService?.Navigate(new IssueFinePage());
         }
 
+        // Обработчики кнопок действий
         private void AddDriverButton_Click(object sender, RoutedEventArgs e)
         {
-            // Открываем страницу добавления водителя
             NavigationService?.Navigate(new AddDriverPage());
         }
+        
 
-        private async void DeleteDriverButton_Click(object sender, RoutedEventArgs e)
+        private void EditDriverButton_Click(object sender, RoutedEventArgs e)
         {
-            if (DriversDataGrid.SelectedItem is DriverViewModel selectedDriver)
+            if (DriversDataGrid.SelectedItem is Driver selectedDriver)
             {
-                var result = MessageBox.Show(
-                    $"Удалить водителя {selectedDriver.Фио}?\nЭто действие нельзя отменить!",
-                    "Подтверждение удаления",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+                // TODO: Реализовать редактирование водителя
+                MessageBox.Show($"Редактирование водителя: {selectedDriver.Фио}", "Информация",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                MessageBox.Show("Выберите водителя для редактирования", "Ошибка",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void DeleteDriverButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (DriversDataGrid.SelectedItem is Driver selectedDriver)
+            {
+                var result = MessageBox.Show($"Вы уверены, что хотите удалить водителя:\n{selectedDriver.Фио}\n{selectedDriver.НомерВодительскогоУдостоверения}?",
+                                             "Подтверждение удаления",
+                                             MessageBoxButton.YesNo,
+                                             MessageBoxImage.Warning);
 
                 if (result == MessageBoxResult.Yes)
                 {
                     try
                     {
-                        await _dataService.DeleteDriverAsync(selectedDriver.Id);
-                        await LoadDriversAsync();
-                        MessageBox.Show("Водитель успешно удален!", "Успех",
-                            MessageBoxButton.OK, MessageBoxImage.Information);
+                        // Проверяем, есть ли связанные штрафы
+                        var hasFines = _context.Fines.Any(f => f.IdВодителя == selectedDriver.Id);
+                        var hasVehicles = _context.Vehicles.Any(v => v.IdВладельца == selectedDriver.Id);
+
+                        if (hasFines || hasVehicles)
+                        {
+                            MessageBox.Show("Невозможно удалить водителя, так как есть связанные штрафы или транспортные средства.\nСначала удалите все связанные записи.",
+                                            "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+
+                        _context.Drivers.Remove(selectedDriver);
+                        _context.SaveChanges();
+
+                        LoadDrivers(); // Обновляем список
+                        MessageBox.Show("Водитель успешно удален", "Успех",
+                                        MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Ошибка при удалении: {ex.Message}", "Ошибка",
-                            MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show($"Ошибка при удалении водителя: {ex.Message}", "Ошибка",
+                                        MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Выберите водителя для удаления!", "Внимание",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Выберите водителя для удаления", "Ошибка",
+                                MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
-        private void EditDriverButton_Click(object sender, RoutedEventArgs e)
+        private void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
-            if (DriversDataGrid.SelectedItem is DriverViewModel selectedDriver)
-            {
-                // Открываем страницу редактирования водителя
-                // Сначала создайте EditDriverPage
-                // var editPage = new EditDriverPage(selectedDriver.GetDriver());
-                // NavigationService?.Navigate(editPage);
-
-                MessageBox.Show("Функция редактирования будет реализована позже", "Информация",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            else
-            {
-                MessageBox.Show("Выберите водителя для редактирования!", "Внимание",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-
-        private void DriversDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-        {
-            if (DriversDataGrid.SelectedItem is DriverViewModel selectedDriver)
-            {
-                // Открываем детальную информацию о водителе
-                // Сначала создайте DriverDetailPage
-                // var detailPage = new DriverDetailPage(selectedDriver.GetDriver());
-                // NavigationService?.Navigate(detailPage);
-
-                MessageBox.Show("Детальная информация будет реализована позже", "Информация",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+            LoadDrivers();
+            SearchDriverTextBox.Text = "";
+            MessageBox.Show("Данные обновлены", "Информация",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void DriversDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Обновляем состояние кнопок в зависимости от выбора
-            bool isSelected = DriversDataGrid.SelectedItem != null;
-            EditDriverButton.IsEnabled = isSelected;
-            DeleteDriverButton.IsEnabled = isSelected;
+            // Можно добавить логику при выборе строки
         }
 
-        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+        private void DriversDataGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            await LoadDriversAsync();
-        }
-
-        // Конвертер для суммы штрафов
-        public class FinesSumConverter : System.Windows.Data.IValueConverter
-        {
-            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            if (DriversDataGrid.SelectedItem is Driver selectedDriver)
             {
-                if (value is System.Collections.Generic.List<Fine> fines)
-                {
-                    decimal sum = 0;
-                    foreach (var fine in fines)
-                    {
-                        if (fine.IdСтатьиNavigation?.МинимальнаяСуммаШтрафа != null)
-                            sum += fine.IdСтатьиNavigation.МинимальнаяСуммаШтрафа;
-                    }
-                    return sum.ToString("C", culture); // Формат валюты
-                }
-                return "0 ₽";
-            }
+                // Показываем детальную информацию о водителе
+                string details = $"ФИО: {selectedDriver.Фио}\n" +
+                               $"Номер удостоверения: {selectedDriver.НомерВодительскогоУдостоверения}\n" +
+                               $"Адрес: {selectedDriver.Адрес ?? "Не указан"}\n" +
+                               $"Телефон: {selectedDriver.Телефон ?? "Не указан"}\n" +
+                               $"Дата рождения: {(selectedDriver.ДатаРождения.HasValue ? selectedDriver.ДатаРождения.Value.ToString("dd.MM.yyyy") : "Не указана")}\n" +
+                               $"Количество ТС: {selectedDriver.Vehicles?.Count ?? 0}\n" +
+                               $"Количество штрафов: {selectedDriver.Fines?.Count ?? 0}\n" +
+                               $"Общая сумма штрафов: {(selectedDriver.Fines?.Sum(f => f.СуммаШтрафа) ?? 0):N2} руб.";
 
-            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-            {
-                throw new NotImplementedException();
+                MessageBox.Show(details, $"Информация о водителе: {selectedDriver.Фио}",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
     }

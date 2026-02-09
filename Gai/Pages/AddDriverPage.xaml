@@ -5,10 +5,11 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:Gai.Pages"
       mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
-      Title="AddDriverPage">
+      Title="Добавление нового водителя"
+      Background="White">
+    <!-- Белый фон -->
 
-    <Grid Margin="20">
+    <Grid Background="White">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -16,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- Заголовок -->
-        <Border Grid.Row="0" Background="#2c3e50" CornerRadius="5" Padding="15">
+        <Border Grid.Row="0" Background="#2c3e50" Padding="15">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="🚗" FontSize="24" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <TextBlock Text="ДОБАВЛЕНИЕ НОВОГО ВОДИТЕЛЯ" 
@@ -28,8 +29,8 @@
         </Border>
 
         <!-- Форма ввода данных -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,20,0,0">
-            <Grid>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="20">
+            <Grid Margin="0,10,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -166,7 +167,7 @@
 
         <!-- Кнопки действий -->
         <Border Grid.Row="2" Background="#f5f5f5" BorderBrush="#ddd" BorderThickness="0,1,0,0" 
-            Padding="20,15" Margin="0,20,0,0">
+            Padding="20,15">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Отмена" 
                     Width="120" Height="40" 

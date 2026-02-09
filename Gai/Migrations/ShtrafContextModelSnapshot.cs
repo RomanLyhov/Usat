@@ -151,10 +151,14 @@ namespace Gai.Migrations
                         .HasDefaultValue("не оплачен")
                         .HasColumnName("Статус_оплаты");
 
+                    b.Property<decimal>("СуммаШтрафа")
+                        .HasColumnType("decimal(10, 2)")
+                        .HasColumnName("Сумма_штрафа");
+
                     b.Property<string>("Уин")
                         .IsRequired()
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
                         .HasColumnName("УИН");
 
                     b.HasKey("Id")
@@ -190,6 +194,13 @@ namespace Gai.Migrations
                     b.Property<DateOnly>("ДатаПлатежа")
                         .HasColumnType("date")
                         .HasColumnName("Дата_платежа");
+
+                    b.Property<string>("СпособОплаты")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("СуммаПлатежа")
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id")
                         .HasName("PK__Payment__3213E83F9A556E18");

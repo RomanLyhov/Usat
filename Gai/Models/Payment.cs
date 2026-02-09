@@ -11,5 +11,10 @@ public partial class Payment
 
     public DateOnly ДатаПлатежа { get; set; }
 
+    // Добавленные поля
+    public decimal СуммаПлатежа { get; set; }
+
+    public string СпособОплаты { get; set; } = null!;
+
     public virtual Fine IdШтрафаNavigation { get; set; } = null!;
 }

@@ -4,88 +4,17 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace Gai.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для FinesPage.xaml
-    /// </summary>
     public partial class FinesPage : Page
     {
         private ShtrafContext _context;
-        private string _pendingSearchText = "";
-        private string _pendingStatusFilter = "Все";
 
-        public FinesPage(string searchText = "", string statusFilter = "Все штрафы")
+        public FinesPage()
         {
             InitializeComponent();
-            _pendingSearchText = searchText?.ToLower() ?? "";
-            _pendingStatusFilter = statusFilter;
             Loaded += FinesPage_Loaded;
-        }
-
-        // Методы навигации
-        private void GoToMainPage_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new Glavn());
-        }
-
-        private void GoToDriversPage_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new DriversPage());
-        }
-
-        private void GoToVehiclesPage_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new VehiclesPage());
-        }
-
-        private void GoToStatisticsPage_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new StatisticsPage());
-        }
-
-        public void SetFilters(string searchText, string statusFilter)
-        {
-            // Сохраняем фильтры во временные переменные
-            _pendingSearchText = searchText;
-            _pendingStatusFilter = statusFilter;
-
-            // Если страница уже загружена, сразу применяем фильтры
-            if (IsLoaded && FinesDataGrid != null)
-            {
-                ApplyPendingFilters();
-            }
-        }
-
-        private void ApplyPendingFilters()
-        {
-            if (SearchTextBox != null)
-                SearchTextBox.Text = _pendingSearchText;
-
-            if (StatusFilter != null)
-            {
-                // Ищем соответствующий элемент в ComboBox
-                foreach (ComboBoxItem item in StatusFilter.Items)
-                {
-                    if (item.Content.ToString() == _pendingStatusFilter)
-                    {
-                        StatusFilter.SelectedItem = item;
-                        break;
-                    }
-                }
-
-                // Если не нашли, устанавливаем первый элемент
-                if (StatusFilter.SelectedItem == null && StatusFilter.Items.Count > 0)
-                    StatusFilter.SelectedIndex = 0;
-            }
         }
 
         private void FinesPage_Loaded(object sender, RoutedEventArgs e)
@@ -94,15 +23,21 @@ namespace Gai.Pages
             {
                 _context = new ShtrafContext();
                 LoadFines();
-                ApplyPendingFilters(); // Применяем сохраненные фильтры
-                ApplyFilters();
-                UpdateStatistics();
+                UpdateStatistics(); // ⭐ Загружаем полную статистику
+                UpdateButtonsVisibility();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
                                 MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void UpdateButtonsVisibility()
+        {
+            bool isPoliceOfficer = UserManager.IsPoliceOfficer;
+            if (IssueFineButton != null)
+                IssueFineButton.Visibility = isPoliceOfficer ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void LoadFines()
@@ -122,9 +57,7 @@ namespace Gai.Pages
 
         private void ApplyFilters()
         {
-            // Ключевая проверка: убеждаемся, что FinesDataGrid не null
-            if (FinesDataGrid == null || FinesDataGrid.ItemsSource == null)
-                return;
+            if (FinesDataGrid == null || FinesDataGrid.ItemsSource == null) return;
 
             var collectionView = System.Windows.Data.CollectionViewSource.GetDefaultView(FinesDataGrid.ItemsSource);
             if (collectionView != null)
@@ -132,20 +65,15 @@ namespace Gai.Pages
                 collectionView.Filter = item =>
                 {
                     if (item is not Fine fine) return false;
-
-                    // Фильтр по поиску
                     var searchText = SearchTextBox?.Text?.ToLower() ?? "";
                     if (!string.IsNullOrEmpty(searchText))
                     {
                         var matchesUin = fine.Уин?.ToLower().Contains(searchText) ?? false;
                         var matchesDriver = fine.IdВодителяNavigation?.Фио?.ToLower().Contains(searchText) ?? false;
                         var matchesVehicle = fine.IdТранспортногоСредстваNavigation?.ГосударственныйНомер?.ToLower().Contains(searchText) ?? false;
-
-                        if (!matchesUin && !matchesDriver && !matchesVehicle)
-                            return false;
+                        if (!matchesUin && !matchesDriver && !matchesVehicle) return false;
                     }
 
-                    // Фильтр по статусу
                     if (StatusFilter?.SelectedItem is ComboBoxItem selectedStatus)
                     {
                         var statusText = selectedStatus.Content.ToString();
@@ -153,17 +81,13 @@ namespace Gai.Pages
                         {
                             var expectedStatus = statusText.ToLower();
                             var actualStatus = fine.СтатусОплаты?.ToLower() ?? "";
-
-                            if (actualStatus != expectedStatus)
-                                return false;
+                            if (actualStatus != expectedStatus) return false;
                         }
                     }
-
                     return true;
                 };
-
                 collectionView.Refresh();
-                UpdateStatistics();
+                // ⭐ НЕ вызываем UpdateStatistics() здесь!
             }
         }
 
@@ -171,38 +95,46 @@ namespace Gai.Pages
         {
             if (_context == null) return;
 
-            var fines = _context.Fines.ToList();
-            var totalFines = fines.Count;
-            var paidFines = fines.Count(f => f.СтатусОплаты?.ToLower() == "оплачен");
+            // ⭐ ВСЕГДА берем ВСЕ штрафы из БД
+            var allFines = _context.Fines.ToList();
+            var totalFines = allFines.Count;
+            var paidFines = allFines.Count(f => f.СтатусОплаты?.ToLower() == "оплачен");
             var unpaidFines = totalFines - paidFines;
-            var totalAmount = fines.Sum(f => f.IdСтатьиNavigation?.МинимальнаяСуммаШтрафа ?? 0);
+
+            // Используем СуммаШтрафа
+            var totalAmount = allFines.Sum(f => f.СуммаШтрафа);
 
             TotalFinesCount.Text = $"Всего штрафов: {totalFines}";
             PaidFinesCount.Text = $"Оплачено: {paidFines}";
             UnpaidFinesCount.Text = $"Не оплачено: {unpaidFines}";
-            TotalAmount.Text = $"Общая сумма: {totalAmount:C}";
+            TotalAmount.Text = $"Общая сумма: {totalAmount:N2} руб.";
         }
 
-        private void FinesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void GoToMainPage_Click(object sender, RoutedEventArgs e)
         {
-            if (FinesDataGrid.SelectedItem is Fine selectedFine)
-            {
-                SelectedFineInfo.Text =
-                    $"УИН: {selectedFine.Уин}\n" +
-                    $"Водитель: {selectedFine.IdВодителяNavigation?.Фио ?? "Неизвестно"}\n" +
-                    $"ТС: {selectedFine.IdТранспортногоСредстваNavigation?.ГосударственныйНомер ?? "Неизвестно"}\n" +
-                    $"Статья: {selectedFine.IdСтатьиNavigation?.НомерСтатьи ?? "Неизвестно"}\n" +
-                    $"Сумма: {selectedFine.IdСтатьиNavigation?.МинимальнаяСуммаШтрафа:C}\n" +
-                    $"Сотрудник: {selectedFine.IdСотрудникаNavigation?.Фио ?? "Неизвестно"}\n" +
-                    $"Дата нарушения: {selectedFine.ДатаНарушения:dd.MM.yyyy}";
+            NavigationService?.Navigate(new Glavn());
+        }
 
-                PaymentsListView.ItemsSource = selectedFine.Payments?.ToList() ?? new System.Collections.Generic.List<Payment>();
-            }
-            else
+        private void GoToDriversPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new DriversPage());
+        }
+
+        private void GoToVehiclesPage_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new VehiclesPage());
+        }
+
+     
+        private void GoToIssueFinePage_Click(object sender, RoutedEventArgs e)
+        {
+            if (!UserManager.IsPoliceOfficer)
             {
-                SelectedFineInfo.Text = "Выберите штраф для просмотра деталей";
-                PaymentsListView.ItemsSource = null;
+                MessageBox.Show("Доступ запрещен. Только сотрудники ГИБДД могут выписывать штрафы.",
+                    "Ошибка доступа", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
             }
+            NavigationService?.Navigate(new IssueFinePage());
         }
 
         private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -220,6 +152,26 @@ namespace Gai.Pages
             SearchTextBox.Text = "";
             StatusFilter.SelectedIndex = 0;
             ApplyFilters();
+        }
+
+        private void FinesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (FinesDataGrid.SelectedItem is Fine selectedFine)
+            {
+                SelectedFineInfo.Text = $"УИН: {selectedFine.Уин}\n" +
+                    $"Водитель: {selectedFine.IdВодителяNavigation?.Фио ?? "Неизвестно"}\n" +
+                    $"ТС: {selectedFine.IdТранспортногоСредстваNavigation?.ГосударственныйНомер ?? "Неизвестно"}\n" +
+                    $"Статья: {selectedFine.IdСтатьиNavigation?.НомерСтатьи ?? "Неизвестно"}\n" +
+                    $"Сумма: {selectedFine.СуммаШтрафа:N2} руб.\n" +
+                    $"Сотрудник: {selectedFine.IdСотрудникаNavigation?.Фио ?? "Неизвестно"}\n" +
+                    $"Дата нарушения: {selectedFine.ДатаНарушения:dd.MM.yyyy}";
+                PaymentsListView.ItemsSource = selectedFine.Payments?.ToList();
+            }
+            else
+            {
+                SelectedFineInfo.Text = "Выберите штраф для просмотра деталей";
+                PaymentsListView.ItemsSource = null;
+            }
         }
     }
 }

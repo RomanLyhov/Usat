@@ -107,8 +107,12 @@ public partial class ShtrafContext : DbContext
                 .HasDefaultValue("не оплачен")
                 .HasColumnName("Статус_оплаты");
             entity.Property(e => e.Уин)
-                .HasMaxLength(25)
+                .HasMaxLength(50)
                 .HasColumnName("УИН");
+            entity.Property(e => e.СуммаШтрафа)
+            .HasColumnType("decimal(10, 2)")
+            .HasColumnName("Сумма_штрафа");
+
 
             entity.HasOne(d => d.IdВодителяNavigation).WithMany(p => p.Fines)
                 .HasForeignKey(d => d.IdВодителя)
